@@ -23,7 +23,6 @@ class Notifications {
    * notification id
    */
   public static final int NOTIFICATION_ID = 1;
-  private static final String TAP_TO_CLOSE = "Tap to close";
   private final Service service;
   /**
    * notification for playback control
@@ -37,9 +36,9 @@ class Notifications {
 
   public void create() {
     if (Build.VERSION.SDK_INT >= 26) {
-      /* create a notification channel */
-      var name = "Playback Control";
-      var description = "Notification audio controls";
+      /* 渠道名称与描述取自字符串资源，随系统语言显示 */
+      var name = service.getString(R.string.notification_channel_name);
+      var description = service.getString(R.string.notification_channel_description);
       var importance = NotificationManager.IMPORTANCE_LOW;
       var notificationChannel = NotificationHelper.setupNotificationChannel(service, NOTIFICATION_CHANNEL, name, description, importance);
       notificationChannel.setSound(null, null);
@@ -53,6 +52,7 @@ class Notifications {
    * @param title           title of notification (title of file)
    * @param playPauseIntent pending intent for pause/play audio
    * @param killIntent      pending intent for closing the service
+   * @param loopIntent      pending intent for toggling loop mode
    */
   void setupNotificationBuilder(String title, PendingIntent playPauseIntent, PendingIntent killIntent, PendingIntent loopIntent) {
     if (Build.VERSION.SDK_INT < 11) return;
@@ -74,10 +74,11 @@ class Notifications {
     builder.setVibrate(null);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
       builder.setContentIntent(playPauseIntent);
-      builder.addAction(0, "loop", loopIntent);
-      builder.addAction(0, TAP_TO_CLOSE, killIntent);
+      /* 动作按钮的文字同样取自资源 */
+      builder.addAction(0, service.getString(R.string.notification_action_loop), loopIntent);
+      builder.addAction(0, service.getString(R.string.notification_action_close), killIntent);
     } else {
-      builder.setContentText(TAP_TO_CLOSE);
+      builder.setContentText(service.getString(R.string.notification_tap_to_close));
       builder.setContentIntent(killIntent);
     }
   }
@@ -88,11 +89,11 @@ class Notifications {
   void setState(boolean playing, boolean looping) {
     // no notification controls < Jelly bean
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-      var playbackText = "Tap to ";
-      playbackText += (playing) ? "pause" : "play";
-      if (looping) {
-        playbackText += " | looping";
-      }
+      /* 按播放与循环状态选择对应提示文案 */
+      var playbackText = service.getString(
+        playing
+          ? (looping ? R.string.notification_tap_to_pause_looping : R.string.notification_tap_to_pause)
+          : (looping ? R.string.notification_tap_to_play_looping : R.string.notification_tap_to_play));
       builder.setContentText(playbackText);
       buildNotification();
       update();
