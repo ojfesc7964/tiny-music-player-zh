@@ -1,175 +1,71 @@
-# Tiny Music Player
+# 迷你音乐播放器
 
-![Icon](docs/images/icon.png)
+![图标](docs/images/icon.png)
 
-[![Read License](https://img.shields.io/github/license/martinmimigames/tiny-music-player?style=flat-square)](https://github.com/martinmimigames/tiny-music-player/blob/main/LICENSE.md)
+轻量、简洁、兼容性强的通知栏音频播放器，支持 Android 1.0 及以上系统。
 
-[![Code Quality](https://img.shields.io/codefactor/grade/github/martinmimigames/tiny-music-player/main?style=flat-square)](https://www.codefactor.io/repository/github/martinmimigames/tiny-music-player)
+通过「打开方式」或「分享」把音频/视频文件交给本应用即可播放，也可以启动应用后自行选择文件。
 
-[![Reproducibility Status](https://shields.rbtlog.dev/simple/com.martinmimigames.tinymusicplayer)](https://shields.rbtlog.dev/com.martinmimigames.tinymusicplayer)
+## 功能
 
-## Descriptions
+- 通知栏控制：播放、暂停、循环、关闭
+- 支持设备本身可解码的全部音视频格式
+- 体积小于 20 kB
+- 免费、无广告、无统计、无隐藏选项
+- 界面文案走字符串资源，随系统语言切换中英文
+- 兼容 Android 1.0 起的系统，实测覆盖 Android 2.3 及以上
 
-This project is a light-weight, simple, yet compatible notification-based audio player.
+## 语言
 
-Supports Android 1.0+
+文案集中存放在字符串资源中，默认英文，简体中文见 `values-zh`：
 
-It allows you to play audio and video files, like how you expected to. Most importantly it is
-designed in hope to make it compatible with different Android versions.
+- `app/src/main/res/values/strings.xml`：英文（默认）
+- `app/src/main/res/values-zh/strings.xml`：简体中文
 
-Its usage is as easy as opening or sharing the file you want to play with the app, or selecting it
-directly from the app. Enjoy your music!
+新增语言只需增加对应的 `values-xx/strings.xml`，无需改动代码。
 
-Location of webpage:
-[https://martinmimigames.github.io/projects/tiny-music-player](https://martinmimigames.github.io/projects/tiny-music-player)
+## 权限
 
-You can find most information about *Tiny Music Player* just below.
+| 权限 | 用途 |
+| --- | --- |
+| `FOREGROUND_SERVICE` | 切到其他应用后继续播放 |
+| `POST_NOTIFICATIONS` | 显示播放控制通知；Android 13 起未授权会跳转系统设置页 |
+| `READ_EXTERNAL_STORAGE` | 在旧版本系统上读取音频文件，新版本不需要 |
 
- ## Installation
+## 构建
 
-[<img src="https://martinmimigames.github.io/res/get-it-on/f-droid.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.martinmimigames.tinymusicplayer/)
-
-[<img src="https://martinmimigames.github.io/res/get-it-on/izzyondroid.png"
-     alt="Get it on IzzyOnDroid"
-     height="80">](https://apt.izzysoft.de/packages/com.martinmimigames.tinymusicplayer)
-
-[<img src="https://martinmimigames.github.io/res/get-it-on/github.png"
-     alt="Get it on Github"
-     height="80">](https://github.com/martinmimigames/tiny-music-player/releases/latest)
-
-[Get it on the official website](https://martinmimigames.github.io/projects/tiny-music-player)
-
-
-## Different variations
-
-- [Little Music Player](https://github.com/martinmimigames/little-music-player)
-
-  Small, compatible, notification-based music player with more functions.
-
-## Notices
-
-The app will not be able to function properly without notification permissions being granted.
-For Android 13+, due to new notification restrictions, the app will bring you to the settings page if the permission is not granted.
-
-## Features
-
-- It's free
-
-  Everyone should have the right to listen to music, therefore we aim to make it accessible.
-
-- No advertisement
-
-  We simply want a distraction-free experience for you, so you can relax and enjoy!
-
-- Compact
-
-  Less than 20 kB in size, one of the tiniest audio player apps on Android! No need to worry about bloated apps again.
-
-- Unbelievably compatible
-
-  Strangely addicted to support, we believe that nobody should be excluded due to an older device. Therefore we have theoretical support starting all the way back from Android 1.0, and tested support on Android 2.3 and above. Isn't it amazing?
-
-- Clean & Simple
-
-  No awkward layout, no hidden options and straightforward, so you can focus on the content. Enjoyment is key, right?
-
-- It simply works :)
-
-  Even in the modern world, there is always something seeming to fail. Luckily for you, this app was designed to work just like it is supposed to. It supports all audio types that your device supports.
-
-- Minimal permissions required
-
-  Have you ever met an app asking for a bunch of unrelated permissions? Have you ever had some
-  strange requests reminding you of a malware? **Not this app!** The only 2 required permissions are
-  foreground service and read storage permission, so you know it's safe to use.
-
-- No hidden third-parties
-
-  It is completely open-source, and uses as little third-party libraries as possible.
-
-If you worry about size, compatibility or privacy, this is the best app for you!
-
-We use the foreground service permission to provide audio playing while using other apps.
-
-we use the notification permission to provide playback control for audio playing.
-
-We use the read storage permission on older devices to open the audio files. (not required for newer
-devices)
-
-## Branches
-
-- main: latest source-code
-
-## Issues
-
-Issues and pull requests are always welcome!
-
-You can submit issues the following ways:
-
-- via [Github Issues](https://github.com/martinmimigames/tiny-music-player/issues).
-- via email: <martinmimigames@gmail.com>
-
-## Latest Versions
-
-- v1.3
-  - Added Loop function (accessible via the notifications)
-  - Cleaner Notification Category descriptions
-- v1.2
-  - fixed not having permission to open audios on older android (read permission)
-  - fixed notification not disappearing when player failed to start
-  - more time to read error message
-  - fixed incorrect results checking for opening files
-  - updated notification looks to blend in more correctly
-  - updated description
-  - reduced app size
-- v1.1
-  - fixed double opening file explorer
-  - changed logo icon
-  - reduced app size
-- v1.0
-  - 1st release
-  
-## Development
-
-To clone the project, run the following command:
+需要 openjdk-17、Android SDK，以及项目根目录下的 `keystore.properties`。
 
 ```sh
-# clone repository
-git clone https://github.com/martinmimigames/tiny-music-player.git
-
-# enter the project directory
-cd tiny-music-player
-
-# to get mg.util library
+# 获取 mg.utils 子模块
 git submodule update --init
-```
 
-To compile the project, you need the following:
-
-- openjdk-17
-- android sdk
-- `keystore.properties` in the **ROOT FOLDER** of the project
-
-Run the following command to build the project:
-
-```sh
+# 构建调试包
 ./gradlew assembleDebug
 ```
 
-Alternatively, you can use the GitHub action for compiling the project.
+也可以使用仓库内的 Dockerfile（`docker build . --output .`）或 GitHub Actions 构建。
 
-See [Dockerfile](/Dockerfile) for more information.
+## 版本
 
-## Made by Martinmimigames
+- v1.3
+  - 新增循环播放，可在通知栏内切换
+  - 通知分类描述更清晰
+  - 新增简体中文界面
+- v1.2
+  - 修复旧版本系统无权限读取音频的问题
+  - 修复播放失败时通知不消失
+  - 错误提示显示时间延长
+  - 修复打开文件的结果判断
+  - 通知外观与系统更贴合
+  - 缩减安装包体积
+- v1.1
+  - 修复重复弹出文件选择器
+  - 更换图标
+  - 缩减安装包体积
+- v1.0
+  - 首次发布
 
-Official Website at [https://martinmimigames.github.io](https://martinmimigames.github.io)
+## 许可
 
-### Last update of README
-
-Date : 2025-04-09 yyyy-mm-dd
-
-### Important
-
-**Please read the license!**
+本项目以 GPL 授权发布，使用或分发前请阅读 [LICENSE.md](LICENSE.md)。
