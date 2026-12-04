@@ -1,0 +1,208 @@
+name: release
+
+# started by hand only: the maintainer picks the version tag and decides
+# whether the GitHub release is a draft, a pre-release or an overwrite
+run-name: release ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v1.3
+        required: true
+        type: string
+      build_type:
+        description: APK signing type
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+      draft:
+        description: Create the release as a draft
+        required: true
+        default: true
+        type: boolean
+      prerelease:
+        description: Mark the release as a pre-release
+        required: true
+        default: false
+        type: boolean
+      overwrite:
+        description: Replace an existing release with the same tag
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+# two runs must never publish the same tag at the same time
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag }}
+      BUILD_TYPE: ${{ inputs.build_type }}
+      DRAFT: ${{ inputs.draft }}
+      PRERELEASE: ${{ inputs.prerelease }}
+      OVERWRITE: ${{ inputs.overwrite }}
+
+    steps:
+      - name: Check out source with submodules
+        uses: actions/checkout@v4
+        with:
+          # mg.utils lives in a submodule and provides NotificationHelper
+          submodules: recursive
+          # full history keeps the generated release notes meaningful
+          fetch-depth: 0
+
+      - name: Validate tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # only dotted numeric tags are accepted, so a typo cannot publish
+          # an unusable file name
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+)*$'; then
+            echo "::error::tag must look like v1.3 or v1.3.1, got '$TAG'"
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1 && [ "$OVERWRITE" != "true" ]; then
+            echo "::error::release '$TAG' already exists, enable overwrite to replace it"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          # caches the wrapper and the dependency cache between runs
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          # same revisions as the Dockerfile, so a release matches the
+          # reproducible build toolchain
+          sdkmanager --install "platforms;android-33" "build-tools;30.0.3" > /dev/null
+
+      - name: Prepare signing material
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # app/build.gradle reads keystore.properties at configuration time,
+          # so even a debug build needs one
+          if [ "$BUILD_TYPE" = "release" ]; then
+            for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+              if [ -z "${!name:-}" ]; then
+                echo "::error::missing repository secret $name"
+                exit 1
+              fi
+            done
+            STORE_FILE="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$STORE_FILE"
+          else
+            STORE_FILE="$RUNNER_TEMP/debug.keystore"
+            KEYSTORE_PASSWORD=android
+            KEY_PASSWORD=android
+            KEY_ALIAS=androiddebugkey
+            keytool -genkeypair -keystore "$STORE_FILE" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          # values are written verbatim, keep the passwords free of
+          # backslashes and newlines
+          cat > keystore.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=$STORE_FILE
+          EOF
+          chmod 600 keystore.properties
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          if [ "$BUILD_TYPE" = "release" ]; then
+            TASK=assembleRelease
+          else
+            TASK=assembleDebug
+          fi
+          ./gradlew "$TASK" --no-daemon --console=plain --stacktrace
+
+      - name: Collect APK and checksum
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_TYPE" = "release" ]; then
+            SRC=app/build/outputs/apk/release/app-release.apk
+          else
+            SRC=app/build/outputs/apk/debug/app-debug.apk
+          fi
+          test -f "$SRC"
+          APK="tiny-music-player-${TAG}-${BUILD_TYPE}.apk"
+          cp "$SRC" "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          {
+            echo "### $TAG"
+            echo ""
+            echo '```'
+            cat "$APK.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      - name: Verify APK signature
+        if: inputs.build_type == 'release'
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          # fails the run instead of shipping an unsigned or mis-signed apk
+          "$APKSIGNER" verify --print-certs "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-music-player-${{ inputs.tag }}-${{ inputs.build_type }}
+          path: |
+            ${{ env.APK }}
+            ${{ env.APK }}.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARGS=(--title "Tiny Music Player $TAG")
+          if [ "$DRAFT" = "true" ]; then
+            ARGS+=(--draft)
+          fi
+          if [ "$PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+          # overwrite mode drops the previous release and its tag first
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release delete "$TAG" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" "$APK" "$APK.sha256" \
+            --target "$GITHUB_SHA" \
+            --generate-notes \
+            "${ARGS[@]}"
