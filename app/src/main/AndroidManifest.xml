@@ -13,7 +13,7 @@
 
   <application
     a:icon="@drawable/ic_launcher"
-    a:label="Tiny Music Player"
+    a:label="@string/app_name"
     a:restoreAnyVersion="true"
     tools:targetApi="froyo">
 
