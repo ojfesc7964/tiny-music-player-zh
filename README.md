@@ -9,6 +9,8 @@
 ## 功能
 
 - 通知栏控制：播放、暂停、循环、关闭
+- 通知常驻：播放期间无法划掉，只能通过「关闭」按钮移除，避免音乐在播放却失去控制入口
+- 关闭即彻底退出：点「关闭」（或按媒体停止键）会释放播放器、撤下通知并终止进程，后台不残留任何进程
 - 支持设备本身可解码的全部音视频格式
 - 体积小于 20 kB
 - 免费、无广告、无统计、无隐藏选项
@@ -34,7 +36,7 @@
 
 ## 构建
 
-需要 openjdk-17、Android SDK，以及项目根目录下的 `keystore.properties`。
+需要 openjdk-17、Android SDK，以及项目根目录下的 `keystore.properties`（`app/build.gradle` 在配置阶段就会读取它，调试构建同样需要）。
 
 ```sh
 # 获取 mg.utils 子模块
@@ -44,12 +46,40 @@ git submodule update --init
 ./gradlew assembleDebug
 ```
 
-也可以使用仓库内的 Dockerfile（`docker build . --output .`）或 GitHub Actions 构建。
+也可以使用仓库内的 Dockerfile（`docker build . --output .`）或 GitHub Actions 的 `build` 工作流构建。
+
+## 发布
+
+发布由 `.github/workflows/release.yml` 完成，只能手动触发：Actions → `release` → Run workflow。
+
+输入项：
+
+| 输入 | 说明 |
+| --- | --- |
+| `tag` | 版本标签，必须是 `v1.3` / `v1.3.1` 这类点分数字 |
+| `build_type` | `release` 用发布密钥签名，`debug` 用临时调试密钥，仅用于测试 |
+| `draft` | 是否先发草稿，默认 `true` |
+| `prerelease` | 是否标记为预发布 |
+| `overwrite` | 同名 release 已存在时是否删除重建，默认 `false` |
+
+首次使用前需要在仓库 Secrets 中配置发布密钥（Settings → Secrets and variables → Actions）：
+
+| Secret | 内容 |
+| --- | --- |
+| `KEYSTORE_BASE64` | 密钥库文件经 `base64 -w0` 编码后的单行文本 |
+| `KEYSTORE_PASSWORD` | 密钥库密码 |
+| `KEY_ALIAS` | 密钥别名 |
+| `KEY_PASSWORD` | 密钥密码 |
+
+工作流会依次校验 tag、写入 `keystore.properties`、执行 `assembleRelease`、用 `apksigner verify` 校验签名，然后上传 `tiny-music-player-<tag>-release.apk` 与 `.sha256` 并创建 GitHub Release。缺少任一 Secret 会在构建前直接报出具体名称。
+
+注意：`AndroidManifest.xml` 里的 `versionCode` 与 `versionName` 不会自动改写，发版前需手动递增；`KEY_ALIAS` 存为 Secret 后日志中所有同名文本会被替换成 `***`，属正常现象。
 
 ## 版本
 
 - v1.3
   - 新增循环播放，可在通知栏内切换
+  - 通知栏控制改为常驻，关闭时彻底结束进程并清除通知
   - 通知分类描述更清晰
   - 新增简体中文界面
 - v1.2
