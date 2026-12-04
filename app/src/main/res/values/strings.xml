@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 应用名，显示在启动器与系统应用列表中 -->
+  <string name="app_name">Tiny Music Player</string>
+
+  <!-- 通知渠道与通知内的播放控制文案 -->
+  <string name="notification_channel_name">Playback Control</string>
+  <string name="notification_channel_description">Notification audio controls</string>
+  <string name="notification_action_loop">loop</string>
+  <string name="notification_action_close">close</string>
+  <string name="notification_tap_to_close">Tap to close</string>
+  <string name="notification_tap_to_play">Tap to play</string>
+  <string name="notification_tap_to_pause">Tap to pause</string>
+  <string name="notification_tap_to_play_looping">Tap to play | looping</string>
+  <string name="notification_tap_to_pause_looping">Tap to pause | looping</string>
+
+  <!-- 播放失败时通过 Toast 展示的原因 -->
+  <string name="error_requires_cookies">Requires cookies, which the app does not support.</string>
+  <string name="error_unusable_player_state">Unusable player state, close app and try again.</string>
+  <string name="error_read">Read error, try again later.</string>
+  <string name="error_protected">File location protected, cannot be accessed.</string>
+</resources>
