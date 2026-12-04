@@ -72,6 +72,9 @@ class Notifications {
     builder.setContentTitle(title);
     builder.setSound(null);
     builder.setVibrate(null);
+    /* ongoing marks it no-clear, so a swipe cannot hide the playback
+       control and closing is the only way to remove it */
+    builder.setOngoing(true);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
       builder.setContentIntent(playPauseIntent);
       /* 动作按钮的文字同样取自资源 */
@@ -161,6 +164,9 @@ class Notifications {
       notification.contentIntent = killIntent;
       notification.contentView.setTextViewText(R.id.notif_title, title);
       notification.vibrate = null;
+      /* the builder path is unavailable here, so the same no-clear
+         behaviour is set through the legacy flags */
+      notification.flags |= Notification.FLAG_ONGOING_EVENT | Notification.FLAG_NO_CLEAR;
     }
   }
 
