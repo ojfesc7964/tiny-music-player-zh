@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.Process;
 
 import java.io.IOException;
 
@@ -59,8 +60,8 @@ public class Service extends android.app.Service {
         case Launcher.PLAY -> setState(true, isLooping);
         case Launcher.PAUSE -> setState(false, isLooping);
         case Launcher.LOOP -> setState(isPLaying, !isLooping);
-        /* cancel audio playback and kill service */
-        case Launcher.KILL -> stopSelf();
+        /* cancel audio playback and terminate the whole process */
+        case Launcher.KILL -> shutdown();
       }
     } else {
       switch (intent.getAction()) {
@@ -101,6 +102,25 @@ public class Service extends android.app.Service {
     audioPlayer.setState(playing, looping);
     hwListener.setState(playing, looping);
     notifications.setState(playing, looping);
+  }
+
+  /**
+   * 结束播放、撤下前台状态与通知并终止进程，关闭后不保留任何后台进程
+   */
+  private void shutdown() {
+    /* release the player while the process is still alive */
+    if (audioPlayer != null) audioPlayer.interrupt();
+
+    /* leaving the foreground state lets the system drop the process
+       instead of keeping it pinned for the playback service */
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ECLAIR)
+      stopForeground(true);
+    notifications.destroy();
+
+    stopSelf();
+
+    /* stopSelf alone leaves an empty cached process behind */
+    Process.killProcess(Process.myPid());
   }
 
   /**
