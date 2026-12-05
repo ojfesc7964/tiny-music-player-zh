@@ -39,7 +39,7 @@ class Notifications {
   private PendingIntent killIntent;
   private PendingIntent loopIntent;
   /**
-   * 当前播放与循环状态，决定播放按钮的图标、文字与状态文案
+   * 当前播放与循环状态，决定播放与循环按钮的图标和描述
    */
   private boolean playing = true;
   private boolean looping = false;
@@ -83,7 +83,10 @@ class Notifications {
       /* 绑定会话后系统把它渲染成媒体卡片，按钮走会话回调 */
       var token = service.hwListener.getToken();
       if (token != null) {
-        builder.setStyle(new Notification.MediaStyle().setMediaSession(token));
+        /* 收起时也显示三个按钮，标题下方没有正文 */
+        builder.setStyle(new Notification.MediaStyle()
+          .setMediaSession(token)
+          .setShowActionsInCompactView(0, 1, 2));
       }
     }
 
@@ -95,30 +98,20 @@ class Notifications {
        control and closing is the only way to remove it */
     builder.setOngoing(true);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-      /* 正文只显示当前状态，切换交给下面的按钮 */
-      builder.setContentText(stateText());
-      /* 播放与暂停各是一个独立按钮，点通知正文不再切换状态 */
+      /* 标题下方只放按钮，不设正文；每个按钮的图标与描述都随状态切换 */
       builder.addAction(
         playing ? R.drawable.ic_pause : R.drawable.ic_play,
         service.getString(playing ? R.string.notification_action_pause : R.string.notification_action_play),
         playPauseIntent);
-      builder.addAction(R.drawable.ic_loop, service.getString(R.string.notification_action_loop), loopIntent);
+      builder.addAction(
+        looping ? R.drawable.ic_loop_on : R.drawable.ic_loop,
+        service.getString(looping ? R.string.notification_action_loop_on : R.string.notification_action_loop_off),
+        loopIntent);
       builder.addAction(R.drawable.ic_close, service.getString(R.string.notification_action_close), killIntent);
     } else {
       builder.setContentText(service.getString(R.string.notification_tap_to_close));
       builder.setContentIntent(killIntent);
     }
-  }
-
-  /**
-   * 按当前状态生成通知正文
-   *
-   * @return 播放或暂停的提示文案，循环时追加后缀
-   */
-  private String stateText() {
-    if (playing)
-      return service.getString(looping ? R.string.notification_state_playing_looping : R.string.notification_state_playing);
-    return service.getString(looping ? R.string.notification_state_paused_looping : R.string.notification_state_paused);
   }
 
   /**
@@ -133,7 +126,7 @@ class Notifications {
 
     // no notification controls < Jelly bean
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-      /* 重建通知以替换播放/暂停按钮 */
+      /* 重建通知以替换播放/暂停与循环按钮 */
       setupNotificationBuilder(title, playPauseIntent, killIntent, loopIntent);
       buildNotification();
       update();
