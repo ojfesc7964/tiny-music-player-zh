@@ -112,9 +112,9 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           # same revisions as the Dockerfile, so the release build matches
           # the reproducible build toolchain
-          "$SDKMANAGER" --install "platforms;android-33" "build-tools;30.0.3" > /dev/null
-          test -d "$SDK/platforms/android-33"
-          test -d "$SDK/build-tools/30.0.3"
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          test -d "$SDK/platforms/android-36"
+          test -d "$SDK/build-tools/35.0.0"
 
       - name: Prepare signing material
         env:
