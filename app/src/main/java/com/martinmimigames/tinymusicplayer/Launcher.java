@@ -44,13 +44,20 @@ public class Launcher extends Activity {
         return;
       }
 
-      /* request a file from the system */
-      var intent = new Intent(Intent.ACTION_GET_CONTENT);
-      intent.setType("audio/*"); // intent type to filter application based on your requirement
-      startActivityForResult(intent, REQUEST_CODE);
+      pickFile();
       return;
     }
     onIntent(getIntent());
+  }
+
+  /**
+   * 打开系统文件选择器，按返回键即结束整个选择流程
+   */
+  private void pickFile() {
+    /* request a file from the system */
+    var intent = new Intent(Intent.ACTION_GET_CONTENT);
+    intent.setType("audio/*"); // intent type to filter application based on your requirement
+    startActivityForResult(intent, REQUEST_CODE);
   }
 
   /**
@@ -66,15 +73,22 @@ public class Launcher extends Activity {
    * restarts service
    */
   private void onIntent(Intent intent) {
-    intent.setClass(this, Service.class);
-    stopService(intent);
-    startService(intent);
+    sendToService(intent);
     /* does not need to keep this activity */
     finish();
   }
 
   /**
-   * call service control on receiving file
+   * hand the incoming intent over to the playback service
+   */
+  private void sendToService(Intent intent) {
+    intent.setClass(this, Service.class);
+    stopService(intent);
+    startService(intent);
+  }
+
+  /**
+   * 收到文件后立即交给服务播放，并重新打开选择器以便继续换歌
    */
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent intent) {
@@ -82,7 +96,10 @@ public class Launcher extends Activity {
     if (requestCode == REQUEST_CODE && resultCode == Activity.RESULT_OK) {
       /* redirect to service */
       intent.setAction(Intent.ACTION_VIEW);
-      onIntent(intent);
+      sendToService(intent);
+      /* the system picker closes on every pick, so it is reopened to keep
+         the user in the selection flow */
+      pickFile();
       return;
     }
     finish();
