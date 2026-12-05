@@ -227,12 +227,14 @@ class Notifications {
   /**
    * create and start playback control notification
    *
-   * @param title 已解析好的文件名，与媒体卡片标题保持一致
+   * @param title   已解析好的文件名，与媒体卡片标题保持一致
+   * @param looping 打开音频时沿用的循环状态，决定循环按钮的图标与描述
    */
-  void getNotification(final String title) {
+  void getNotification(final String title, final boolean looping) {
     /* 记住参数，之后状态变化时重建通知要用 */
     this.title = title;
     this.playing = true;
+    this.looping = looping;
 
     /* calls for control logic by starting activity with flags */
     killIntent = genIntent(1, Launcher.KILL);
