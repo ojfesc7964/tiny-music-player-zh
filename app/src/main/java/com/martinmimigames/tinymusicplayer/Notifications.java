@@ -31,6 +31,19 @@ class Notifications {
   Notification notification;
   Notification.Builder builder;
 
+  /**
+   * 建通知时保存的文件名与三个控制意图，状态变化时据此重建
+   */
+  private String title;
+  private PendingIntent playPauseIntent;
+  private PendingIntent killIntent;
+  private PendingIntent loopIntent;
+  /**
+   * 当前播放与循环状态，决定播放按钮的图标、文字与状态文案
+   */
+  private boolean playing = true;
+  private boolean looping = false;
+
   public Notifications(Service service) {
     this.service = service;
   }
@@ -58,7 +71,7 @@ class Notifications {
   void setupNotificationBuilder(String title, PendingIntent playPauseIntent, PendingIntent killIntent, PendingIntent loopIntent) {
     if (Build.VERSION.SDK_INT < 11) return;
 
-    // create builder instance
+    /* 每次都新建 builder，播放与暂停按钮才能随状态替换图标与文字 */
     if (Build.VERSION.SDK_INT >= 26) {
       builder = new Notification.Builder(service, NOTIFICATION_CHANNEL);
     } else {
@@ -82,10 +95,13 @@ class Notifications {
        control and closing is the only way to remove it */
     builder.setOngoing(true);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-      /* 先写入播放态副标题，通知一出现就是完整内容，不必等首次状态更新 */
-      builder.setContentText(service.getString(R.string.notification_tap_to_pause));
-      builder.setContentIntent(playPauseIntent);
-      /* 动作按钮的文字与图标同样取自资源 */
+      /* 正文只显示当前状态，切换交给下面的按钮 */
+      builder.setContentText(stateText());
+      /* 播放与暂停各是一个独立按钮，点通知正文不再切换状态 */
+      builder.addAction(
+        playing ? R.drawable.ic_pause : R.drawable.ic_play,
+        service.getString(playing ? R.string.notification_action_pause : R.string.notification_action_play),
+        playPauseIntent);
       builder.addAction(R.drawable.ic_loop, service.getString(R.string.notification_action_loop), loopIntent);
       builder.addAction(R.drawable.ic_close, service.getString(R.string.notification_action_close), killIntent);
     } else {
@@ -95,17 +111,30 @@ class Notifications {
   }
 
   /**
+   * 按当前状态生成通知正文
+   *
+   * @return 播放或暂停的提示文案，循环时追加后缀
+   */
+  private String stateText() {
+    if (playing)
+      return service.getString(looping ? R.string.notification_state_playing_looping : R.string.notification_state_playing);
+    return service.getString(looping ? R.string.notification_state_paused_looping : R.string.notification_state_paused);
+  }
+
+  /**
    * Switch playback state
    */
   void setState(boolean playing, boolean looping) {
+    this.playing = playing;
+    this.looping = looping;
+
+    /* 通知还没建好时只记状态，建通知时会按最新状态生成 */
+    if (title == null) return;
+
     // no notification controls < Jelly bean
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-      /* 按播放与循环状态选择对应提示文案 */
-      var playbackText = service.getString(
-        playing
-          ? (looping ? R.string.notification_tap_to_pause_looping : R.string.notification_tap_to_pause)
-          : (looping ? R.string.notification_tap_to_play_looping : R.string.notification_tap_to_play));
-      builder.setContentText(playbackText);
+      /* 重建通知以替换播放/暂停按钮 */
+      setupNotificationBuilder(title, playPauseIntent, killIntent, loopIntent);
       buildNotification();
       update();
     }
@@ -208,11 +237,14 @@ class Notifications {
    * @param title 已解析好的文件名，与媒体卡片标题保持一致
    */
   void getNotification(final String title) {
+    /* 记住参数，之后状态变化时重建通知要用 */
+    this.title = title;
+    this.playing = true;
 
     /* calls for control logic by starting activity with flags */
-    var killIntent = genIntent(1, Launcher.KILL);
-    var playPauseIntent = genIntent(2, Launcher.PLAY_PAUSE);
-    var loopIntent = genIntent(3, Launcher.LOOP);
+    killIntent = genIntent(1, Launcher.KILL);
+    playPauseIntent = genIntent(2, Launcher.PLAY_PAUSE);
+    loopIntent = genIntent(3, Launcher.LOOP);
 
     setupNotificationBuilder(title, playPauseIntent, killIntent, loopIntent);
     genNotification();
