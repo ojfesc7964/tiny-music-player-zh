@@ -32,7 +32,6 @@ public class HWListener extends BroadcastReceiver {
 
   private Service service;
   private MediaSession mediaSession;
-  private PlaybackState.Builder playbackStateBuilder;
   private ComponentName cn;
 
   /**
@@ -85,18 +84,8 @@ public class HWListener extends BroadcastReceiver {
         }
       });
 
-      playbackStateBuilder = new PlaybackState.Builder();
-      /* 不声明上一首/下一首，空出的两个槽位留给自定义按钮 */
-      playbackStateBuilder.setActions(
-        PlaybackState.ACTION_PLAY
-          | PlaybackState.ACTION_PAUSE
-          | PlaybackState.ACTION_PLAY_PAUSE);
-      playbackStateBuilder.addCustomAction(buildCustomAction(
-        CUSTOM_CLOSE, service.getString(R.string.notification_action_close), R.drawable.ic_close));
-      playbackStateBuilder.addCustomAction(buildCustomAction(
-        CUSTOM_LOOP, service.getString(R.string.notification_action_loop), R.drawable.ic_loop));
-      playbackStateBuilder.setState(PlaybackState.STATE_NONE, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1);
-      mediaSession.setPlaybackState(playbackStateBuilder.build());
+      /* 初始状态：媒体卡片显示标题与三个按钮，循环按钮为未循环 */
+      pushPlaybackState(PlaybackState.STATE_NONE, false);
 
       mediaSession.setActive(true);
     } else {
@@ -118,6 +107,30 @@ public class HWListener extends BroadcastReceiver {
    */
   private PlaybackState.CustomAction buildCustomAction(String action, String name, int iconRes) {
     return new PlaybackState.CustomAction.Builder(action, name, iconRes).build();
+  }
+
+  /**
+   * 按播放与循环状态重建会话状态并推送，媒体卡片上的按钮随之更新
+   *
+   * @param state   PlaybackState 的播放状态
+   * @param looping 是否循环，决定循环按钮的图标与描述
+   */
+  private void pushPlaybackState(int state, boolean looping) {
+    /* 每次重建，避免自定义按钮重复累积而残留旧图标 */
+    var builder = new PlaybackState.Builder();
+    /* 不声明上一首/下一首，空出的两个槽位留给自定义按钮 */
+    builder.setActions(
+      PlaybackState.ACTION_PLAY
+        | PlaybackState.ACTION_PAUSE
+        | PlaybackState.ACTION_PLAY_PAUSE);
+    builder.addCustomAction(buildCustomAction(
+      CUSTOM_CLOSE, service.getString(R.string.notification_action_close), R.drawable.ic_close));
+    builder.addCustomAction(buildCustomAction(
+      CUSTOM_LOOP,
+      service.getString(looping ? R.string.notification_action_loop_on : R.string.notification_action_loop_off),
+      looping ? R.drawable.ic_loop_on : R.drawable.ic_loop));
+    builder.setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1);
+    mediaSession.setPlaybackState(builder.build());
   }
 
   /**
@@ -149,11 +162,8 @@ public class HWListener extends BroadcastReceiver {
    */
   void setState(boolean playing, boolean looping) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-      if (playing)
-        playbackStateBuilder.setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1);
-      else
-        playbackStateBuilder.setState(PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1);
-      mediaSession.setPlaybackState(playbackStateBuilder.build());
+      pushPlaybackState(
+        playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, looping);
     }
   }
 
