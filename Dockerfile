@@ -4,7 +4,7 @@ FROM debian:bookworm-slim AS builder
 RUN apt-get update && apt-get install -y git openjdk-17-jdk-headless sdkmanager
 
 # get required android sdk
-RUN sdkmanager "build-tools;30.0.3" "platforms;android-33"
+RUN sdkmanager "build-tools;35.0.0" "platforms;android-36"
 
 # accept licenses for android sdk
 RUN yes | sdkmanager --licenses
