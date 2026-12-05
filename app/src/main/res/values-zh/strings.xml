@@ -6,15 +6,13 @@
   <!-- 通知渠道与通知内的播放控制文案 -->
   <string name="notification_channel_name">播放控制</string>
   <string name="notification_channel_description">通知栏中的音频播放控制</string>
-  <string name="notification_action_loop">循环</string>
+  <!-- 循环按钮的两种状态，图标与描述随循环开关切换 -->
+  <string name="notification_action_loop_off">循环</string>
+  <string name="notification_action_loop_on">循环中</string>
   <string name="notification_action_close">关闭</string>
   <string name="notification_action_play">播放</string>
   <string name="notification_action_pause">暂停</string>
   <string name="notification_tap_to_close">点按关闭</string>
-  <string name="notification_state_playing">正在播放</string>
-  <string name="notification_state_paused">已暂停</string>
-  <string name="notification_state_playing_looping">正在播放｜循环中</string>
-  <string name="notification_state_paused_looping">已暂停｜循环中</string>
 
   <!-- 播放失败时通过 Toast 展示的原因 -->
   <string name="error_requires_cookies">该音频需要 Cookie 才能播放，本应用不支持。</string>
