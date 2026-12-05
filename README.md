@@ -31,12 +31,13 @@
 | 权限 | 用途 |
 | --- | --- |
 | `FOREGROUND_SERVICE` | 切到其他应用后继续播放 |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 声明媒体播放类型的前台服务，Android 14 起必需 |
 | `POST_NOTIFICATIONS` | 显示播放控制通知；Android 13 起未授权会跳转系统设置页 |
-| `READ_EXTERNAL_STORAGE` | 在旧版本系统上读取音频文件，新版本不需要 |
+| `READ_EXTERNAL_STORAGE` | 仅在 Android 12L 及以下用于读取音频文件 |
 
 ## 构建
 
-需要 openjdk-17、Android SDK，以及项目根目录下的 `keystore.properties`（`app/build.gradle` 在配置阶段就会读取它，调试构建同样需要）。
+需要 openjdk-17、Android SDK Platform 36、Build-Tools 35.0.0，以及项目根目录下的 `keystore.properties`（`app/build.gradle` 在配置阶段就会读取它，调试构建同样需要）。
 
 ```sh
 # 获取 mg.utils 子模块
