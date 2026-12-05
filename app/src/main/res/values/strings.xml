@@ -6,15 +6,13 @@
   <!-- 通知渠道与通知内的播放控制文案 -->
   <string name="notification_channel_name">Playback Control</string>
   <string name="notification_channel_description">Notification audio controls</string>
-  <string name="notification_action_loop">loop</string>
+  <!-- 循环按钮的两种状态，图标与描述随循环开关切换 -->
+  <string name="notification_action_loop_off">loop</string>
+  <string name="notification_action_loop_on">looping</string>
   <string name="notification_action_close">close</string>
   <string name="notification_action_play">play</string>
   <string name="notification_action_pause">pause</string>
   <string name="notification_tap_to_close">Tap to close</string>
-  <string name="notification_state_playing">Playing</string>
-  <string name="notification_state_paused">Paused</string>
-  <string name="notification_state_playing_looping">Playing | looping</string>
-  <string name="notification_state_paused_looping">Paused | looping</string>
 
   <!-- 播放失败时通过 Toast 展示的原因 -->
   <string name="error_requires_cookies">Requires cookies, which the app does not support.</string>
