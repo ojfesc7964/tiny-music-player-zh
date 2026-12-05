@@ -97,8 +97,12 @@ public class Service extends android.app.Service {
       audioPlayer = new AudioPlayer(this, audioLocation);
       audioPlayer.start();
 
+      /* 通知与媒体卡片共用同一个文件名 */
+      var title = notifications.getTitle(audioLocation);
+      hwListener.setMetadata(title);
+
       /* create notification for playback control */
-      notifications.getNotification(audioLocation);
+      notifications.getNotification(title);
 
       /* start service as foreground */
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ECLAIR)
