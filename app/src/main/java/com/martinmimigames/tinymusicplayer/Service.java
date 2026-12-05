@@ -41,6 +41,8 @@ public class Service extends android.app.Service {
   public void onCreate() {
     hwListener.create();
     notifications.create();
+    /* 通知动作由广播回传，登记当前实例供接收 */
+    Controls.attach(this);
 
     super.onCreate();
   }
@@ -50,24 +52,42 @@ public class Service extends android.app.Service {
    */
   @Override
   public void onStart(final Intent intent, final int startId) {
-    /* check if called from self */
-    if (intent.getAction() == null) {
-      var isPLaying = audioPlayer.isPlaying();
-      var isLooping = audioPlayer.isLooping();
-      switch (intent.getByteExtra(Launcher.TYPE, Launcher.NULL)) {
-        /* start or pause audio playback */
-        case Launcher.PLAY_PAUSE -> setState(!isPLaying, isLooping);
-        case Launcher.PLAY -> setState(true, isLooping);
-        case Launcher.PAUSE -> setState(false, isLooping);
-        case Launcher.LOOP -> setState(isPLaying, !isLooping);
-        /* cancel audio playback and terminate the whole process */
-        case Launcher.KILL -> shutdown();
-      }
-    } else {
+    /* 服务被系统重启时没有 intent，直接忽略 */
+    if (intent == null) return;
+
+    /* 外部打开或分享进来的文件 */
+    if (intent.getAction() != null) {
       switch (intent.getAction()) {
         case Intent.ACTION_VIEW -> setAudio(intent.getData());
         case Intent.ACTION_SEND -> setAudio(intent.getParcelableExtra(Intent.EXTRA_STREAM));
       }
+      return;
+    }
+
+    /* 通知栏与媒体键发来的控制指令 */
+    handleControl(intent.getByteExtra(Launcher.TYPE, Launcher.NULL));
+  }
+
+  /**
+   * 执行一条控制指令；没有在播放时忽略除关闭以外的指令
+   *
+   * @param type 指令类型，取值见 {@link Launcher}
+   */
+  void handleControl(byte type) {
+    /* 关闭不依赖播放器，播放失败后也要能退出 */
+    if (type == Launcher.KILL) {
+      shutdown();
+      return;
+    }
+    if (audioPlayer == null) return;
+
+    var isPlaying = audioPlayer.isPlaying();
+    var isLooping = audioPlayer.isLooping();
+    switch (type) {
+      case Launcher.PLAY_PAUSE -> setState(!isPlaying, isLooping);
+      case Launcher.PLAY -> setState(true, isLooping);
+      case Launcher.PAUSE -> setState(false, isLooping);
+      case Launcher.LOOP -> setState(isPlaying, !isLooping);
     }
   }
 
@@ -114,7 +134,7 @@ public class Service extends android.app.Service {
   }
 
   /**
-   * 结束播放、撤下前台状态与通知并终止进程，关闭后不保留任何后台进程
+   * 结束播放、撤下前台状态与通知并终止进程
    */
   private void shutdown() {
     /* release the player while the process is still alive */
@@ -149,8 +169,9 @@ public class Service extends android.app.Service {
   public void onDestroy() {
     notifications.destroy();
     hwListener.destroy();
-    /* interrupt audio playback logic */
-    if (!audioPlayer.isInterrupted()) audioPlayer.interrupt();
+    Controls.detach(this);
+    /* 播放器可能尚未创建 */
+    if (audioPlayer != null && !audioPlayer.isInterrupted()) audioPlayer.interrupt();
 
     super.onDestroy();
   }
