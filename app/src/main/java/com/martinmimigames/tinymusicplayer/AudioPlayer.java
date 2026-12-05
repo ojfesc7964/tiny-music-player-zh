@@ -22,12 +22,13 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener {
    *
    * @param service       the service initialising this.
    * @param audioLocation the Uri containing the location of the audio.
+   * @param looping       loop state to start with, restored from the last audio.
    * @throws IllegalArgumentException when the media player need cookies, but we do not supply it.
    * @throws IllegalStateException    when the media player is not in the correct state.
    * @throws SecurityException        when the audio file is protected and cannot be played.
    * @throws IOException              when the audio file cannot be read.
    */
-  public AudioPlayer(Service service, Uri audioLocation) throws IllegalArgumentException, IllegalStateException, SecurityException, IOException {
+  public AudioPlayer(Service service, Uri audioLocation, boolean looping) throws IllegalArgumentException, IllegalStateException, SecurityException, IOException {
     this.service = service;
     /* initiate new audio player */
     mediaPlayer = new MediaPlayer();
@@ -46,7 +47,7 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener {
       );
     }
 
-    mediaPlayer.setLooping(false);
+    mediaPlayer.setLooping(looping);
 
     /* setup listeners for further logics */
     mediaPlayer.setOnCompletionListener(this);
@@ -57,7 +58,8 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener {
     /* get ready for playback */
     try {
       mediaPlayer.prepare();
-      service.setState(true, false);
+      /* 沿用构造时设定的循环状态，不把用户的选择重置 */
+      service.setState(true, isLooping());
     } catch (IllegalStateException e) {
       Exceptions.throwError(service, Exceptions.IllegalState);
     } catch (IOException e) {
