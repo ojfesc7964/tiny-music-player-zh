@@ -5,8 +5,9 @@ buildscript {
     mavenCentral()
   }
   dependencies {
-    // 7.2.0 produce smallest apk from 7.0.0 - 7.3.1
-    classpath 'com.android.tools.build:gradle:7.2.0'
+    // 8.13 is the last 8.x release line that still supports api 36 while
+    // keeping the classic groovy build scripts and the legacy buildscript block
+    classpath 'com.android.tools.build:gradle:8.13.0'
 
     // NOTE: Do not place your application dependencies here; they belong
     // in the individual module build.gradle files
