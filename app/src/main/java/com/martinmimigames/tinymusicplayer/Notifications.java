@@ -67,6 +67,11 @@ class Notifications {
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
       builder.setCategory(Notification.CATEGORY_SERVICE);
+      /* 绑定会话后系统把它渲染成媒体卡片，按钮走会话回调 */
+      var token = service.hwListener.getToken();
+      if (token != null) {
+        builder.setStyle(new Notification.MediaStyle().setMediaSession(token));
+      }
     }
 
     builder.setSmallIcon(R.drawable.ic_notif);
@@ -80,9 +85,9 @@ class Notifications {
       /* 先写入播放态副标题，通知一出现就是完整内容，不必等首次状态更新 */
       builder.setContentText(service.getString(R.string.notification_tap_to_pause));
       builder.setContentIntent(playPauseIntent);
-      /* 动作按钮的文字同样取自资源 */
-      builder.addAction(0, service.getString(R.string.notification_action_loop), loopIntent);
-      builder.addAction(0, service.getString(R.string.notification_action_close), killIntent);
+      /* 动作按钮的文字与图标同样取自资源 */
+      builder.addAction(R.drawable.ic_loop, service.getString(R.string.notification_action_loop), loopIntent);
+      builder.addAction(R.drawable.ic_close, service.getString(R.string.notification_action_close), killIntent);
     } else {
       builder.setContentText(service.getString(R.string.notification_tap_to_close));
       builder.setContentIntent(killIntent);
@@ -175,7 +180,7 @@ class Notifications {
    * @param uri 音频的位置
    * @return 可显示的文件名，解析失败时退回最后一段路径
    */
-  private String getTitle(final Uri uri) {
+  String getTitle(final Uri uri) {
     /* content uris opened from other apps expose no readable path, so the
        provider's display name is asked first */
     var title = (String) null;
@@ -199,11 +204,10 @@ class Notifications {
 
   /**
    * create and start playback control notification
+   *
+   * @param title 已解析好的文件名，与媒体卡片标题保持一致
    */
-  void getNotification(final Uri uri) {
-
-    /* setup notification variable */
-    var title = getTitle(uri);
+  void getNotification(final String title) {
 
     /* calls for control logic by starting activity with flags */
     var killIntent = genIntent(1, Launcher.KILL);
