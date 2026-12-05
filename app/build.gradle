@@ -3,11 +3,13 @@ plugins {
 }
 
 android {
-  compileSdkVersion 33
+  /* 取代 manifest 里的 package 属性，AGP 8 起必须在此声明 */
+  namespace 'com.martinmimigames.tinymusicplayer'
+  compileSdk 36
 
   defaultConfig {
-    minSdkVersion 1
-    targetSdkVersion 33
+    minSdk 1
+    targetSdk 36
   }
 
   /* just delete the signing configs if it doesn't work */
@@ -38,7 +40,7 @@ android {
   }
 
   compileOptions {
-    sourceCompatibility JavaVersion.VERSION_16
-    targetCompatibility JavaVersion.VERSION_16
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
   }
 }
