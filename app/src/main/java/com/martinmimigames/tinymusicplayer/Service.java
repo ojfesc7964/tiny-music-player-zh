@@ -87,14 +87,21 @@ public class Service extends android.app.Service {
       case Launcher.PLAY_PAUSE -> setState(!isPlaying, isLooping);
       case Launcher.PLAY -> setState(true, isLooping);
       case Launcher.PAUSE -> setState(false, isLooping);
-      case Launcher.LOOP -> setState(isPlaying, !isLooping);
+      case Launcher.LOOP -> {
+        /* 先记下新状态，换音频或重开应用时沿用 */
+        PlaybackSettings.setLooping(this, !isLooping);
+        setState(isPlaying, !isLooping);
+      }
     }
   }
 
   void setAudio(final Uri audioLocation) {
     try {
+      /* 循环设置跨音频保留，打开新音频时沿用上次的选择 */
+      var looping = PlaybackSettings.isLooping(this);
+
       /* get audio playback logic and start async */
-      audioPlayer = new AudioPlayer(this, audioLocation);
+      audioPlayer = new AudioPlayer(this, audioLocation, looping);
       audioPlayer.start();
 
       /* 通知与媒体卡片共用同一个文件名 */
@@ -102,7 +109,7 @@ public class Service extends android.app.Service {
       hwListener.setMetadata(title);
 
       /* create notification for playback control */
-      notifications.getNotification(title);
+      notifications.getNotification(title, looping);
 
       /* start service as foreground */
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ECLAIR)
