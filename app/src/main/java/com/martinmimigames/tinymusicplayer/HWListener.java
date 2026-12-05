@@ -8,7 +8,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
@@ -110,18 +109,14 @@ public class HWListener extends BroadcastReceiver {
   }
 
   /**
-   * 构造自定义控制按钮
+   * 构造自定义控制按钮，图标以资源 id 提供，由系统按应用资源加载
    *
    * @param action  动作标识，回调时据此分发
    * @param name    按钮的无障碍描述
-   * @param iconRes 按钮图标
+   * @param iconRes 按钮图标资源
    * @return 可加入播放状态的自定义动作
    */
   private PlaybackState.CustomAction buildCustomAction(String action, String name, int iconRes) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-      return new PlaybackState.CustomAction.Builder(
-        action, name, Icon.createWithResource(service, iconRes)).build();
-    }
     return new PlaybackState.CustomAction.Builder(action, name, iconRes).build();
   }
 
