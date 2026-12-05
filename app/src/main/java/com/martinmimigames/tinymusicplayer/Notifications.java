@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.OpenableColumns;
 import android.widget.RemoteViews;
 
 import java.io.File;
@@ -171,12 +172,40 @@ class Notifications {
   }
 
   /**
+   * 演示用标题解析：内容 URI 没有文件路径，向提供方查询显示名
+   *
+   * @param uri 音频的位置
+   * @return 可显示的文件名，解析失败时退回最后一段路径
+   */
+  private String getTitle(final Uri uri) {
+    /* content uris opened from other apps expose no readable path, so the
+       provider's display name is asked first */
+    var title = (String) null;
+    try (var cursor = service.getContentResolver()
+      .query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+      if (cursor != null && cursor.moveToFirst()) {
+        var index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+        if (index >= 0) title = cursor.getString(index);
+      }
+    } catch (RuntimeException ignored) {
+      /* a refusing provider must not stop the playback notification */
+    }
+    if (title != null && !title.isEmpty()) return title;
+
+    /* plain file uris still carry a readable path */
+    var path = uri.getPath();
+    if (path == null) return uri.toString();
+    var name = new File(path).getName();
+    return name.isEmpty() ? uri.toString() : name;
+  }
+
+  /**
    * create and start playback control notification
    */
   void getNotification(final Uri uri) {
 
     /* setup notification variable */
-    var title = new File(uri.getPath()).getName();
+    var title = getTitle(uri);
 
     /* calls for control logic by starting activity with flags */
     var killIntent = genIntent(1, Launcher.KILL);
