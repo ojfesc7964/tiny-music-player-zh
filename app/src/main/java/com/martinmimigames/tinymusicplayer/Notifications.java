@@ -77,6 +77,8 @@ class Notifications {
        control and closing is the only way to remove it */
     builder.setOngoing(true);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+      /* 先写入播放态副标题，通知一出现就是完整内容，不必等首次状态更新 */
+      builder.setContentText(service.getString(R.string.notification_tap_to_pause));
       builder.setContentIntent(playPauseIntent);
       /* 动作按钮的文字同样取自资源 */
       builder.addAction(0, service.getString(R.string.notification_action_loop), loopIntent);
@@ -117,15 +119,11 @@ class Notifications {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CUPCAKE)
       pendingIntentFlag |= PendingIntent.FLAG_UPDATE_CURRENT;
 
-    var intentFlag = Intent.FLAG_ACTIVITY_NO_HISTORY;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ECLAIR)
-      intentFlag |= Intent.FLAG_ACTIVITY_NO_ANIMATION;
-
-    return PendingIntent
-      .getService(service, id, new Intent(service, Service.class)
-          .addFlags(intentFlag)
-          .putExtra(Launcher.TYPE, action)
-        , pendingIntentFlag);
+    /* 广播而非服务启动：点击动作不会把应用重新拉到前台 */
+    return PendingIntent.getBroadcast(
+      service, id,
+      new Intent(service, Controls.class).putExtra(Launcher.TYPE, action),
+      pendingIntentFlag);
   }
 
   /**
@@ -172,7 +170,7 @@ class Notifications {
   }
 
   /**
-   * 演示用标题解析：内容 URI 没有文件路径，向提供方查询显示名
+   * 解析音频的可显示文件名，内容 URI 没有文件路径时向提供方查询
    *
    * @param uri 音频的位置
    * @return 可显示的文件名，解析失败时退回最后一段路径
