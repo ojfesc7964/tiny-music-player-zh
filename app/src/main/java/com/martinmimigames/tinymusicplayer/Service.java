@@ -105,6 +105,15 @@ public class Service extends android.app.Service {
   }
 
   /**
+   * 播放自然结束后的状态切换：保留服务与通知，只把控制条切回暂停
+   */
+  void onPlaybackCompleted() {
+    var looping = audioPlayer.isLooping();
+    hwListener.setState(false, looping);
+    notifications.setState(false, looping);
+  }
+
+  /**
    * 结束播放、撤下前台状态与通知并终止进程，关闭后不保留任何后台进程
    */
   private void shutdown() {
