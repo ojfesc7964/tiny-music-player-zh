@@ -12,6 +12,10 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener {
 
   private final Service service;
   private final MediaPlayer mediaPlayer;
+  /**
+   * 是否已播放到结尾：与用户主动暂停区分开，完成态不能调用 pause()
+   */
+  private volatile boolean completed = false;
 
   /**
    * Initiate an audio player, throws exceptions if failed.
@@ -86,20 +90,25 @@ class AudioPlayer extends Thread implements MediaPlayer.OnCompletionListener {
    * @param looping is audio looping
    */
   void setState(boolean playing, boolean looping) {
+    /* 循环标记先设置，从头重播时立即生效 */
+    mediaPlayer.setLooping(looping);
     if (playing) {
+      /* 完成态调用 start() 会从头重播 */
       mediaPlayer.start();
-    } else {
+      completed = false;
+    } else if (!completed) {
+      /* 已播放完成时播放器停在完成态，此时 pause() 不是合法调用 */
       mediaPlayer.pause();
     }
-    mediaPlayer.setLooping(looping);
   }
 
   /**
-   * release resource when playback finished
+   * 播放自然结束时保留服务与通知，只把控制条切回暂停
    */
   @Override
   public void onCompletion(MediaPlayer mp) {
-    service.stopSelf();
+    completed = true;
+    service.onPlaybackCompleted();
   }
 
   /**
