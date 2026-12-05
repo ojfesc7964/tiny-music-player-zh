@@ -84,8 +84,8 @@ public class HWListener extends BroadcastReceiver {
         }
       });
 
-      /* 初始状态：媒体卡片显示标题与三个按钮，循环按钮为未循环 */
-      pushPlaybackState(PlaybackState.STATE_NONE, false);
+      /* 初始状态：媒体卡片显示标题与三个按钮，循环按钮沿用上次的设置 */
+      pushPlaybackState(PlaybackState.STATE_NONE, PlaybackSettings.isLooping(service));
 
       mediaSession.setActive(true);
     } else {
